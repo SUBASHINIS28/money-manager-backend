@@ -2,9 +2,13 @@ import express from 'express';
 import authRoutes from './auth';
 import userRoutes from './users';
 import settingsRoutes from './settings';
+import accountRoutes from './accounts';
+import transferRoutes from './transfers';
+import transactionRoutes from './transactions';
+import categoryRoutes from './categories';
 
 
-const router = express.Router();
+const router: express.Router = express.Router();
 
 // API Health check
 router.get('/health', (req, res) => {
@@ -27,6 +31,10 @@ router.get('/', (req, res) => {
       auth: '/api/auth',
       users: '/api/users',
       settings: '/api/settings',
+      accounts: '/api/accounts',
+      transfers: '/api/transfers',
+      transactions: '/api/transactions',
+      categories: '/api/categories',
       health: '/api/health'
     },
     documentation: 'https://github.com/your-repo/money-manager/docs'
@@ -37,14 +45,13 @@ router.get('/', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/settings', settingsRoutes);
+router.use('/accounts', accountRoutes);
+router.use('/transfers', transferRoutes);
+router.use('/transactions', transactionRoutes);
+router.use('/categories', categoryRoutes);
 
 
 // Mount other routes as they are created
-// router.use('/categories', categoryRoutes);
-// router.use('/accounts', accountRoutes);
-// router.use('/transactions', transactionRoutes);
-// router.use('/transfers', transferRoutes);
 // router.use('/analytics', analyticsRoutes);
-// router.use('/settings', settingsRoutes);
 
 export default router;

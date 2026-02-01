@@ -35,7 +35,6 @@ const transactionSchema = new Schema<ITransaction>(
     },
     description: {
       type: String,
-      required: [true, 'Description is required'],
       trim: true,
       maxlength: [200, 'Description cannot be more than 200 characters']
     },
@@ -64,7 +63,6 @@ const transactionSchema = new Schema<ITransaction>(
     },
     editableUntil: {
       type: Date,
-      required: true,
       index: true
     }
   },

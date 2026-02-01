@@ -9,7 +9,7 @@ import {
 } from '../middleware/validation';
 import { body } from 'express-validator';
 
-const router = express.Router();
+const router: express.Router = express.Router();
 
 // Validation for profile update
 const profileUpdateValidation = [

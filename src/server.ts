@@ -12,7 +12,7 @@ import apiRoutes from './routes';
 dotenv.config();
 
 // Create Express app
-const app = express();
+const app: express.Application = express();
 const PORT = process.env.PORT || 3001;
 
 // Rate limiting

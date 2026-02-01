@@ -7,7 +7,7 @@ import {
 } from '../controllers/settingsController';
 import AuthMiddleware from '../middleware/auth';
 
-const router = express.Router();
+const router: express.Router = express.Router();
 
 /**
  * @route   GET /api/settings

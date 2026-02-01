@@ -4,7 +4,7 @@ import AuthMiddleware from '../middleware/auth';
 import { body } from 'express-validator';
 import { handleValidationErrors } from '../middleware/validation';
 
-const router = express.Router();
+const router: express.Router = express.Router();
 
 // Validation for account deletion
 const deleteAccountValidation = [
