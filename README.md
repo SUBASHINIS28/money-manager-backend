@@ -43,7 +43,7 @@
 ```env
 NODE_ENV=development
 PORT=3001
-MONGODB_URI=mongodb+srv://nandakishore24:<db_password>@moneymanager.oh51kvd.mongodb.net/moneymanager
+MONGODB_URI=YOUR_LINK
 JWT_SECRET=your-super-secret-jwt-key
 CORS_ORIGIN=http://localhost:3000
 ```
