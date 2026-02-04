@@ -6,7 +6,7 @@ import accountRoutes from './accounts';
 import transferRoutes from './transfers';
 import transactionRoutes from './transactions';
 import categoryRoutes from './categories';
-
+import analyticsRoutes from './analytics';
 
 const router: express.Router = express.Router();
 
@@ -35,6 +35,7 @@ router.get('/', (req, res) => {
       transfers: '/api/transfers',
       transactions: '/api/transactions',
       categories: '/api/categories',
+      analytics: '/api/analytics',
       health: '/api/health'
     },
     documentation: 'https://github.com/your-repo/money-manager/docs'
@@ -49,9 +50,6 @@ router.use('/accounts', accountRoutes);
 router.use('/transfers', transferRoutes);
 router.use('/transactions', transactionRoutes);
 router.use('/categories', categoryRoutes);
-
-
-// Mount other routes as they are created
-// router.use('/analytics', analyticsRoutes);
+router.use('/analytics', analyticsRoutes);
 
 export default router;

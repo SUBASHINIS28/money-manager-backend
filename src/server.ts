@@ -1,4 +1,5 @@
 import express from 'express';
+import { createServer } from 'http';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -7,13 +8,24 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { defaultCategories, Category } from './models';
 import apiRoutes from './routes';
+import WebSocketServer from './services/websocketService';
+import { setWebSocketServer } from './services/realTimeService';
+
+// Phase 9 Optimizations
+import { createDatabaseIndexes, enableQueryLogging, optimizeDatabaseConnection } from './utils/databaseOptimization';
+import { cacheMiddleware, cacheConfigs, invalidateCache } from './middleware/cacheMiddleware';
+import { globalErrorHandler, handleNotFound, requestTimeout, AppError } from './middleware/errorHandling';
 
 // Load environment variables
 dotenv.config();
 
-// Create Express app
+// Create Express app and HTTP server
 const app: express.Application = express();
+const server = createServer(app);
 const PORT = process.env.PORT || 3001;
+
+// Initialize WebSocket server
+let wsServer: WebSocketServer;
 
 // Rate limiting
 const limiter = rateLimit({
@@ -34,6 +46,27 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Phase 9 Optimizations
+app.use(requestTimeout(30000)); // 30 second timeout
+
+// Enable query logging in development
+if (process.env.NODE_ENV === 'development') {
+  enableQueryLogging();
+}
+
+// Cache middleware for analytics endpoints
+app.use('/api/analytics', cacheMiddleware(cacheConfigs.analytics));
+app.use('/api/categories/breakdown', cacheMiddleware(cacheConfigs.analytics));
+app.use('/api/categories/trends', cacheMiddleware(cacheConfigs.analytics));
+app.use('/api/categories/division-comparison', cacheMiddleware(cacheConfigs.analytics));
+
+// Routes
+app.use('/api', apiRoutes);
+
+// Global error handling (must be after routes)
+app.use(handleNotFound); // 404 handler
+app.use(globalErrorHandler); // Global error handler
 
 // Seed default categories
 const seedDefaultCategories = async () => {
@@ -104,6 +137,17 @@ const connectToDatabase = async () => {
     console.log('🏠 Host:', mongoose.connection.host);
     console.log('🔌 Port:', mongoose.connection.port);
     console.log('🔗 Connection State:', mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected');
+    
+    // Phase 9: Database Optimizations
+    console.log('🔧 Setting up database optimizations...');
+    await createDatabaseIndexes();
+    optimizeDatabaseConnection();
+    
+    if (process.env.NODE_ENV === 'development') {
+      enableQueryLogging();
+    }
+    
+    console.log('✅ Database optimizations applied!');
     
     // Seed default categories
     await seedDefaultCategories();
@@ -240,16 +284,55 @@ const startServer = async () => {
     // Connect to database first
     await connectToDatabase();
     
-    // Start the server
-    app.listen(PORT, () => {
+    // Initialize WebSocket server
+    wsServer = new WebSocketServer(server);
+    setWebSocketServer(wsServer); // Make it globally available
+    console.log('🌐 WebSocket server initialized!');
+    
+    // Start the HTTP server
+    server.listen(PORT, () => {
       console.log('🚀 Server started successfully!');
-      console.log(`🌐 Server running on http://localhost:${PORT}`);
+      console.log(`🌐 HTTP Server running on http://localhost:${PORT}`);
+      console.log(`🔌 WebSocket Server available at ws://localhost:${PORT}/ws`);
       console.log(`🩺 Health check: http://localhost:${PORT}/api/health`);
       console.log(`📖 API info: http://localhost:${PORT}/api`);
       console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`⚡ Real-time features: Enabled`);
+      console.log(`💾 Caching: Enabled`);
+      console.log(`🔧 Database optimization: Enabled`);
       console.log('⏰ Server started at:', new Date().toLocaleString());
       console.log('\n💡 Ready to accept requests!\n');
     });
+    
+    // Graceful shutdown handler
+    const gracefulShutdown = () => {
+      console.log('\n🛑 Received shutdown signal. Starting graceful shutdown...');
+      
+      server.close(() => {
+        console.log('🔌 HTTP server closed');
+        
+        if (wsServer) {
+          wsServer.close();
+          console.log('🌐 WebSocket server closed');
+        }
+        
+        mongoose.connection.close().then(() => {
+          console.log('🗄️ MongoDB connection closed');
+          console.log('✅ Graceful shutdown completed');
+          process.exit(0);
+        });
+      });
+      
+      // Force shutdown after 10 seconds
+      setTimeout(() => {
+        console.error('⏰ Could not close connections in time, forcefully shutting down');
+        process.exit(1);
+      }, 10000);
+    };
+    
+    // Listen for shutdown signals
+    process.on('SIGTERM', gracefulShutdown);
+    process.on('SIGINT', gracefulShutdown);
     
   } catch (error) {
     console.error('❌ Failed to start server:', error);
