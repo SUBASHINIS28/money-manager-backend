@@ -29,8 +29,8 @@ class AuthController {
       const { name, email, phone, password } = req.body;
 
       // Check if user already exists
-      const existingUser = await User.findOne({ 
-        $or: [{ email }, { phone }] 
+      const existingUser = await User.findOne({
+        $or: [{ email }, { phone }]
       });
 
       if (existingUser) {
@@ -38,17 +38,23 @@ class AuthController {
           success: false,
           error: {
             code: 'USER_EXISTS',
-            message: existingUser.email === email 
-              ? 'User with this email already exists' 
+            message: existingUser.email === email
+              ? 'User with this email already exists'
               : 'User with this phone number already exists'
           }
         });
         return;
       }
 
+      // Split name into firstName and lastName
+      const nameParts = name.trim().split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || nameParts[0] || ''; // Use firstName as lastName if single name
+
       // Create new user
       const user = new User({
-        name: name.trim(),
+        firstName,
+        lastName,
         email: email.toLowerCase().trim(),
         phone: phone.trim(),
         password // Will be hashed by the pre-save middleware
@@ -75,7 +81,7 @@ class AuthController {
 
     } catch (error: any) {
       console.error('❌ Registration error:', error);
-      
+
       // Handle duplicate key error
       if (error.code === 11000) {
         const field = Object.keys(error.keyPattern)[0];
@@ -119,8 +125,8 @@ class AuthController {
       const { email, password } = req.body;
 
       // Find user and include password for comparison
-      const user = await User.findOne({ 
-        email: email.toLowerCase().trim() 
+      const user = await User.findOne({
+        email: email.toLowerCase().trim()
       }).select('+password');
 
       if (!user) {
@@ -232,15 +238,18 @@ class AuthController {
       // Update allowed fields
       const updateData: any = {};
       if (name && name.trim()) {
-        updateData.name = name.trim();
+        // Split name into firstName and lastName
+        const nameParts = name.trim().split(' ');
+        updateData.firstName = nameParts[0] || '';
+        updateData.lastName = nameParts.slice(1).join(' ') || nameParts[0] || '';
       }
       if (phone && phone.trim()) {
         // Check if phone number is already taken by another user
-        const existingUser = await User.findOne({ 
-          phone: phone.trim(), 
-          _id: { $ne: user._id } 
+        const existingUser = await User.findOne({
+          phone: phone.trim(),
+          _id: { $ne: user._id }
         });
-        
+
         if (existingUser) {
           res.status(409).json({
             success: false,
@@ -251,14 +260,14 @@ class AuthController {
           });
           return;
         }
-        
+
         updateData.phone = phone.trim();
       }
 
       // Update user
       const updatedUser = await User.findByIdAndUpdate(
-        user._id, 
-        updateData, 
+        user._id,
+        updateData,
         { new: true, runValidators: true }
       );
 
@@ -285,7 +294,7 @@ class AuthController {
 
     } catch (error: any) {
       console.error('❌ Update profile error:', error);
-      
+
       // Handle duplicate key error
       if (error.code === 11000) {
         const field = Object.keys(error.keyPattern)[0];
@@ -382,7 +391,7 @@ class AuthController {
     try {
       // In JWT-based auth, logout is mainly handled on client-side
       // Here we can add token blacklisting logic if needed
-      
+
       res.status(200).json({
         success: true,
         message: 'Logout successful'

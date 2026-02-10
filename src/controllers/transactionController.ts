@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { validationResult } from 'express-validator';
 import { Types } from 'mongoose';
 import { Transaction } from '../models/Transaction';
-import { Category } from '../models/Category';
 import { Account } from '../models/Account';
 
 // Get all transactions with filters and pagination
@@ -35,7 +34,7 @@ export const getTransactions = async (req: Request, res: Response): Promise<void
     }
 
     if (categoryId && categoryId !== 'all') {
-      query.categoryId = new Types.ObjectId(categoryId as string);
+      query.categoryId = categoryId as string;
     }
 
     if (accountId && accountId !== 'all') {
@@ -71,7 +70,6 @@ export const getTransactions = async (req: Request, res: Response): Promise<void
     // Execute queries
     const [transactions, totalCount] = await Promise.all([
       Transaction.find(query)
-        .populate('categoryId', 'name type')
         .populate('accountId', 'name type')
         .sort(sortObject)
         .skip(skip)
@@ -125,7 +123,6 @@ export const getTransactionById = async (req: Request, res: Response): Promise<v
       _id: transactionId,
       userId: new Types.ObjectId(userId)
     })
-      .populate('categoryId', 'name type')
       .populate('accountId', 'name type')
       .lean();
 
@@ -168,24 +165,6 @@ export const createTransaction = async (req: Request, res: Response): Promise<vo
     const userId = req.userId;
     const { type, amount, description, categoryId, division, accountId, date } = req.body;
 
-    // Verify category exists and type is compatible
-    const category = await Category.findById(categoryId);
-    if (!category) {
-      res.status(400).json({
-        success: false,
-        message: 'Invalid category'
-      });
-      return;
-    }
-
-    if (category.type !== 'both' && category.type !== type) {
-      res.status(400).json({
-        success: false,
-        message: `Category "${category.name}" cannot be used for ${type} transactions`
-      });
-      return;
-    }
-
     // Verify account exists and belongs to user
     const account = await Account.findOne({
       _id: accountId,
@@ -215,7 +194,7 @@ export const createTransaction = async (req: Request, res: Response): Promise<vo
       type,
       amount,
       description,
-      categoryId: new Types.ObjectId(categoryId),
+      categoryId: categoryId, // Store as string, no ObjectId conversion
       division,
       accountId: new Types.ObjectId(accountId),
       date: new Date(date)
@@ -232,7 +211,6 @@ export const createTransaction = async (req: Request, res: Response): Promise<vo
     );
 
     // Populate transaction for response
-    await transaction.populate('categoryId', 'name type');
     await transaction.populate('accountId', 'name type');
 
     res.status(201).json({
@@ -300,27 +278,6 @@ export const updateTransaction = async (req: Request, res: Response): Promise<vo
 
     const { type, amount, description, categoryId, division, accountId, date } = req.body;
 
-    // If category is being changed, verify it exists and type is compatible
-    if (categoryId) {
-      const category = await Category.findById(categoryId);
-      if (!category) {
-        res.status(400).json({
-          success: false,
-          message: 'Invalid category'
-        });
-        return;
-      }
-
-      const transactionType = type || existingTransaction.type;
-      if (category.type !== 'both' && category.type !== transactionType) {
-        res.status(400).json({
-          success: false,
-          message: `Category "${category.name}" cannot be used for ${transactionType} transactions`
-        });
-        return;
-      }
-    }
-
     // If account is being changed, verify it exists and belongs to user
     if (accountId) {
       const account = await Account.findOne({
@@ -344,8 +301,8 @@ export const updateTransaction = async (req: Request, res: Response): Promise<vo
     const newType = type || existingTransaction.type;
 
     // Revert old transaction effect
-    const oldBalanceChange = existingTransaction.type === 'income' 
-      ? -existingTransaction.amount 
+    const oldBalanceChange = existingTransaction.type === 'income'
+      ? -existingTransaction.amount
       : existingTransaction.amount;
 
     await Account.findByIdAndUpdate(
@@ -384,14 +341,13 @@ export const updateTransaction = async (req: Request, res: Response): Promise<vo
         ...(type && { type }),
         ...(amount && { amount }),
         ...(description && { description }),
-        ...(categoryId && { categoryId: new Types.ObjectId(categoryId) }),
+        ...(categoryId && { categoryId }),
         ...(division && { division }),
         ...(accountId && { accountId: new Types.ObjectId(accountId) }),
         ...(date && { date: new Date(date) })
       },
       { new: true, runValidators: true }
     )
-      .populate('categoryId', 'name type')
       .populate('accountId', 'name type');
 
     res.status(200).json({
@@ -509,23 +465,13 @@ export const getTransactionStatistics = async (req: Request, res: Response): Pro
         }
       ]),
 
-      // By category breakdown
+      // By category breakdown (categoryId is now a string)
       Transaction.aggregate([
         { $match: baseQuery },
-        {
-          $lookup: {
-            from: 'categories',
-            localField: 'categoryId',
-            foreignField: '_id',
-            as: 'category'
-          }
-        },
-        { $unwind: '$category' },
         {
           $group: {
             _id: {
               categoryId: '$categoryId',
-              categoryName: '$category.name',
               type: '$type'
             },
             total: { $sum: '$amount' },

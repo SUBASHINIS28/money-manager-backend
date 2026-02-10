@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import {
   startOfWeek,
   endOfWeek,
@@ -15,7 +16,7 @@ import { Transaction, Account } from '../models/index';
 
 export const getDashboardData = async (req: Request, res: Response) => {
   try {
-    const userId = req.userId;
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const { period = 'month' } = req.query;
 
     // Determine date range based on period
@@ -82,7 +83,7 @@ export const getDashboardData = async (req: Request, res: Response) => {
       date: { $gte: startDate, $lte: endDate }
     });
 
-    // Get category-wise breakdown for the period
+    // Get category-wise breakdown for the period (categoryId is now a string)
     const categoryBreakdown = await Transaction.aggregate([
       {
         $match: {
@@ -91,20 +92,9 @@ export const getDashboardData = async (req: Request, res: Response) => {
         }
       },
       {
-        $lookup: {
-          from: 'categories',
-          localField: 'categoryId',
-          foreignField: '_id',
-          as: 'category'
-        }
-      },
-      {
-        $unwind: '$category'
-      },
-      {
         $group: {
           _id: {
-            categoryName: '$category.name',
+            categoryId: '$categoryId',
             type: '$type'
           },
           total: { $sum: '$amount' },
@@ -118,7 +108,6 @@ export const getDashboardData = async (req: Request, res: Response) => {
 
     // Get recent transactions (last 5)
     const recentTransactions = await Transaction.find({ userId })
-      .populate('categoryId', 'name type')
       .populate('accountId', 'name')
       .sort({ createdAt: -1 })
       .limit(5)
@@ -166,7 +155,7 @@ export const getDashboardData = async (req: Request, res: Response) => {
 
 export const getTrendAnalysis = async (req: Request, res: Response) => {
   try {
-    const userId = req.user?._id?.toString();
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const { period = 'month', months = 6 } = req.query;
 
     const now = new Date();
@@ -247,7 +236,7 @@ export const getTrendAnalysis = async (req: Request, res: Response) => {
 
 export const getCategoryAnalysis = async (req: Request, res: Response) => {
   try {
-    const userId = req.user?._id?.toString();
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const { period = 'month' } = req.query;
 
     let startDate: Date;
@@ -270,7 +259,7 @@ export const getCategoryAnalysis = async (req: Request, res: Response) => {
         break;
     }
 
-    // Get comprehensive category analysis
+    // Get comprehensive category analysis (categoryId is now a string)
     const categoryAnalysis = await Transaction.aggregate([
       {
         $match: {
@@ -279,22 +268,9 @@ export const getCategoryAnalysis = async (req: Request, res: Response) => {
         }
       },
       {
-        $lookup: {
-          from: 'categories',
-          localField: 'categoryId',
-          foreignField: '_id',
-          as: 'category'
-        }
-      },
-      {
-        $unwind: '$category'
-      },
-      {
         $group: {
           _id: {
             categoryId: '$categoryId',
-            categoryName: '$category.name',
-            categoryType: '$category.type',
             type: '$type'
           },
           totalAmount: { $sum: '$amount' },
@@ -306,11 +282,7 @@ export const getCategoryAnalysis = async (req: Request, res: Response) => {
       },
       {
         $group: {
-          _id: {
-            categoryId: '$_id.categoryId',
-            categoryName: '$_id.categoryName',
-            categoryType: '$_id.categoryType'
-          },
+          _id: '$_id.categoryId',
           income: {
             $sum: {
               $cond: [
@@ -379,7 +351,7 @@ export const getCategoryAnalysis = async (req: Request, res: Response) => {
 
 export const getAccountAnalysis = async (req: Request, res: Response) => {
   try {
-    const userId = req.user?._id?.toString();
+    const userId = new mongoose.Types.ObjectId(req.userId);
 
     // Get detailed account analysis with transaction data
     const accountAnalysis = await Account.aggregate([
@@ -456,7 +428,7 @@ export const getAccountAnalysis = async (req: Request, res: Response) => {
           totalBalance,
           totalTransactions,
           averageBalance: totalBalance / (accountAnalysis.length || 1),
-          mostActive: accountAnalysis.reduce((max, acc) => 
+          mostActive: accountAnalysis.reduce((max, acc) =>
             acc.transactionCount > (max.transactionCount || 0) ? acc : max, {}
           )
         }
@@ -476,9 +448,9 @@ export const getAccountAnalysis = async (req: Request, res: Response) => {
 
 export const getMonthlyReport = async (req: Request, res: Response) => {
   try {
-    const userId = req.user?._id?.toString();
+    const userId = new mongoose.Types.ObjectId(req.userId);
     const { month, year } = req.query;
-    
+
     const targetDate = new Date(Number(year) || new Date().getFullYear(), Number(month) - 1 || new Date().getMonth(), 1);
     const startDate = startOfMonth(targetDate);
     const endDate = endOfMonth(targetDate);
@@ -523,7 +495,7 @@ export const getMonthlyReport = async (req: Request, res: Response) => {
     // Fill in missing days with zeros
     const daysInMonth = endDate.getDate();
     const dailyData = [];
-    
+
     for (let day = 1; day <= daysInMonth; day++) {
       const dayData = dailyBreakdown.find((item: any) => item._id === day);
       dailyData.push({
@@ -535,7 +507,7 @@ export const getMonthlyReport = async (req: Request, res: Response) => {
       });
     }
 
-    // Get category breakdown for the month
+    // Get category breakdown for the month (categoryId is now a string)
     const categoryBreakdown = await Transaction.aggregate([
       {
         $match: {
@@ -544,20 +516,9 @@ export const getMonthlyReport = async (req: Request, res: Response) => {
         }
       },
       {
-        $lookup: {
-          from: 'categories',
-          localField: 'categoryId',
-          foreignField: '_id',
-          as: 'category'
-        }
-      },
-      {
-        $unwind: '$category'
-      },
-      {
         $group: {
           _id: {
-            categoryName: '$category.name',
+            categoryId: '$categoryId',
             type: '$type'
           },
           total: { $sum: '$amount' },

@@ -45,14 +45,6 @@ export const createDatabaseIndexes = async () => {
     await createIndexSafely(Transfer.collection, { userId: 1, toAccount: 1 });
     await createIndexSafely(Transfer.collection, { userId: 1, status: 1 });
 
-    // Category Collection Indexes
-    const Category = mongoose.model('Category');
-    await createIndexSafely(Category.collection, { userId: 1 });
-    await createIndexSafely(Category.collection, { userId: 1, division: 1, type: 1 });
-    await createIndexSafely(Category.collection, { userId: 1, isActive: 1 });
-    // Skip userId + name index as it already exists as unique in schema
-    // await createIndexSafely(Category.collection, { userId: 1, name: 1 });
-
     // User Collection Indexes
     const User = mongoose.model('User');
     // Email unique index (likely already exists from schema)

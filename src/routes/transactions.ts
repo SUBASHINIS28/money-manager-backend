@@ -26,8 +26,10 @@ const createTransactionValidation = [
     .isLength({ max: 200 })
     .withMessage('Description must not exceed 200 characters'),
   body('categoryId')
-    .isMongoId()
-    .withMessage('Valid category ID is required'),
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage('Valid category is required'),
   body('division')
     .isIn(['office', 'personal'])
     .withMessage('Division must be either office or personal'),
@@ -42,7 +44,7 @@ const createTransactionValidation = [
       const now = new Date();
       const futureLimit = new Date();
       futureLimit.setDate(now.getDate() + 30); // Allow up to 30 days in future
-      
+
       if (date > futureLimit) {
         throw new Error('Transaction date cannot be more than 30 days in the future');
       }
@@ -69,8 +71,10 @@ const updateTransactionValidation = [
     .withMessage('Description must not exceed 200 characters'),
   body('categoryId')
     .optional()
-    .isMongoId()
-    .withMessage('Valid category ID is required'),
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage('Valid category is required'),
   body('division')
     .optional()
     .isIn(['office', 'personal'])
@@ -89,7 +93,7 @@ const updateTransactionValidation = [
         const now = new Date();
         const futureLimit = new Date();
         futureLimit.setDate(now.getDate() + 30);
-        
+
         if (date > futureLimit) {
           throw new Error('Transaction date cannot be more than 30 days in the future');
         }

@@ -5,7 +5,7 @@ export interface ITransaction extends Document {
   type: 'income' | 'expense';
   amount: number;
   description: string;
-  categoryId: mongoose.Types.ObjectId;
+  categoryId: string;  // Changed from ObjectId to string for category names
   division: 'office' | 'personal';
   accountId: mongoose.Types.ObjectId;
   date: Date;
@@ -39,9 +39,10 @@ const transactionSchema = new Schema<ITransaction>(
       maxlength: [200, 'Description cannot be more than 200 characters']
     },
     categoryId: {
-      type: Schema.Types.ObjectId,
-      ref: 'Category',
+      type: String,  // Changed from ObjectId to String
       required: [true, 'Category is required'],
+      trim: true,
+      maxlength: [100, 'Category name cannot be more than 100 characters'],
       index: true
     },
     division: {
@@ -82,20 +83,20 @@ transactionSchema.index({ editableUntil: 1 });
 transactionSchema.index({ description: 'text' }); // For text search
 
 // Compound indexes for complex queries
-transactionSchema.index({ 
-  userId: 1, 
-  categoryId: 1, 
-  division: 1, 
-  date: -1 
+transactionSchema.index({
+  userId: 1,
+  categoryId: 1,
+  division: 1,
+  date: -1
 });
 
 // Virtual for checking if transaction is editable
-transactionSchema.virtual('isEditable').get(function() {
+transactionSchema.virtual('isEditable').get(function () {
   return new Date() <= this.editableUntil;
 });
 
 // Virtual for formatted amount
-transactionSchema.virtual('formattedAmount').get(function() {
+transactionSchema.virtual('formattedAmount').get(function () {
   const symbol = this.type === 'income' ? '+' : '-';
   const amount = new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -105,7 +106,7 @@ transactionSchema.virtual('formattedAmount').get(function() {
 });
 
 // Pre-save middleware to calculate editableUntil (12 hours from creation)
-transactionSchema.pre('save', function() {
+transactionSchema.pre('save', function () {
   if (this.isNew) {
     const twelveHours = 12 * 60 * 60 * 1000; // 12 hours in milliseconds
     this.editableUntil = new Date(Date.now() + twelveHours);
@@ -113,7 +114,7 @@ transactionSchema.pre('save', function() {
 });
 
 // Static method to check if transaction can be edited
-transactionSchema.statics.canEdit = function(transaction: ITransaction): boolean {
+transactionSchema.statics.canEdit = function (transaction: ITransaction): boolean {
   return new Date() <= transaction.editableUntil;
 };
 

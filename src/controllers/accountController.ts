@@ -8,11 +8,11 @@ import { Transfer } from '../models/Transfer';
 export const getAllAccounts = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user?._id;
-    
+
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -24,13 +24,13 @@ export const getAllAccounts = async (req: Request, res: Response): Promise<void>
     const accountsWithStats = await Promise.all(
       accounts.map(async (account) => {
         // Get transaction count for this account
-        const transactionCount = await Transaction.countDocuments({ 
-          accountId: account._id 
+        const transactionCount = await Transaction.countDocuments({
+          accountId: account._id
         });
 
         // Get last transaction date
-        const lastTransaction = await Transaction.findOne({ 
-          accountId: account._id 
+        const lastTransaction = await Transaction.findOne({
+          accountId: account._id
         })
           .sort({ createdAt: -1 })
           .select('createdAt');
@@ -64,9 +64,9 @@ export const getAccountById = async (req: Request, res: Response): Promise<void>
     const { accountId } = req.params;
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -79,9 +79,9 @@ export const getAccountById = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const account = await Account.findOne({ 
-      _id: accountId, 
-      userId 
+    const account = await Account.findOne({
+      _id: accountId,
+      userId
     }).select('-__v');
 
     if (!account) {
@@ -135,17 +135,17 @@ export const createAccount = async (req: Request, res: Response): Promise<void> 
     const { name, type, balance = 0 } = req.body;
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
 
     // Check if account with same name already exists for this user
-    const existingAccount = await Account.findOne({ 
-      userId, 
-      name: { $regex: new RegExp(`^${name}$`, 'i') } 
+    const existingAccount = await Account.findOne({
+      userId,
+      name: { $regex: new RegExp(`^${name}$`, 'i') }
     });
 
     if (existingAccount) {
@@ -199,9 +199,9 @@ export const updateAccount = async (req: Request, res: Response): Promise<void> 
     const { name, type } = req.body; // Note: balance updates should happen through transactions, not direct updates
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -215,9 +215,9 @@ export const updateAccount = async (req: Request, res: Response): Promise<void> 
     }
 
     // Check if account exists and belongs to user
-    const account = await Account.findOne({ 
-      _id: accountId, 
-      userId 
+    const account = await Account.findOne({
+      _id: accountId,
+      userId
     });
 
     if (!account) {
@@ -287,9 +287,9 @@ export const deleteAccount = async (req: Request, res: Response): Promise<void> 
     const { accountId } = req.params;
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -303,9 +303,9 @@ export const deleteAccount = async (req: Request, res: Response): Promise<void> 
     }
 
     // Check if account exists and belongs to user
-    const account = await Account.findOne({ 
-      _id: accountId, 
-      userId 
+    const account = await Account.findOne({
+      _id: accountId,
+      userId
     });
 
     if (!account) {
@@ -333,7 +333,7 @@ export const deleteAccount = async (req: Request, res: Response): Promise<void> 
         { toAccountId: accountId }
       ]
     });
-    
+
     if (transferCount > 0) {
       res.status(400).json({
         success: false,
@@ -364,9 +364,9 @@ export const getAccountTransactions = async (req: Request, res: Response): Promi
   try {
     const userId = req.user?._id;
     const { accountId } = req.params;
-    const { 
-      page = '1', 
-      limit = '20', 
+    const {
+      page = '1',
+      limit = '20',
       type,
       startDate,
       endDate,
@@ -375,9 +375,9 @@ export const getAccountTransactions = async (req: Request, res: Response): Promi
     } = req.query;
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -391,9 +391,9 @@ export const getAccountTransactions = async (req: Request, res: Response): Promi
     }
 
     // Verify account belongs to user
-    const account = await Account.findOne({ 
-      _id: accountId, 
-      userId 
+    const account = await Account.findOne({
+      _id: accountId,
+      userId
     });
 
     if (!account) {
@@ -433,7 +433,6 @@ export const getAccountTransactions = async (req: Request, res: Response): Promi
     // Execute queries
     const [transactions, totalCount] = await Promise.all([
       Transaction.find(query)
-        .populate('categoryId', 'name type')
         .populate('accountId', 'name type')
         .sort({ date: -1, createdAt: -1 })
         .skip(skip)
@@ -476,9 +475,9 @@ export const getAccountSummary = async (req: Request, res: Response): Promise<vo
     const { period = '30' } = req.query; // days
 
     if (!userId) {
-      res.status(401).json({ 
-        success: false, 
-        message: 'User not authenticated' 
+      res.status(401).json({
+        success: false,
+        message: 'User not authenticated'
       });
       return;
     }
@@ -506,7 +505,7 @@ export const getAccountSummary = async (req: Request, res: Response): Promise<vo
         const totalRecentIncome = recentTransactions
           .filter(t => t.type === 'income')
           .reduce((sum, t) => sum + t.amount, 0);
-        
+
         const totalRecentExpense = recentTransactions
           .filter(t => t.type === 'expense')
           .reduce((sum, t) => sum + t.amount, 0);
@@ -521,9 +520,9 @@ export const getAccountSummary = async (req: Request, res: Response): Promise<vo
           } else {
             runningBalance -= transaction.amount;
           }
-          balanceHistory.push({ 
-            date: transaction.date, 
-            balance: runningBalance 
+          balanceHistory.push({
+            date: transaction.date,
+            balance: runningBalance
           });
         });
 
